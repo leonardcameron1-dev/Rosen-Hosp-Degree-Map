@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rosen College — Degree Map</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1B4D8E; --navy-dark: #123570; --gold: #C9A800; --gold-light: #FFD700;
+    --bg: #F7F6F2; --bg2: #EEECEA; --white: #FFFFFF;
+    --text: #1C1C1A; --text2: #6B6A65; --text3: #9B9A96;
+    --border: rgba(0,0,0,0.1); --border2: rgba(0,0,0,0.06);
+    --radius: 12px; --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .header {
+    background: var(--navy); padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; position: sticky; top: 0; z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .header-logo {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--gold-light);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 13px; color: var(--navy); flex-shrink: 0;
+  }
+  .header-title { color: #fff; font-size: 16px; font-weight: 500; }
+  .header-sub { color: rgba(255,255,255,0.6); font-size: 12px; margin-top: 1px; }
+  .header-badge { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.85); font-size: 11px; padding: 4px 10px; border-radius: 20px; }
+
+  .main { padding: 24px 28px 48px; }
+  .map-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--text); }
+  .map-sub { font-size: 13px; color: var(--text2); margin-top: 4px; margin-bottom: 20px; }
+
+  .progress-wrap { margin-bottom: 18px; }
+  .progress-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .progress-bar { height: 5px; background: var(--bg2); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--navy); border-radius: 3px; transition: width 0.4s ease; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .leg { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; border: 1px solid; }
+
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+  .filter-btn {
+    font-size: 12px; padding: 5px 12px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--white); color: var(--text2);
+    cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif;
+  }
+  .filter-btn:hover { border-color: var(--navy); color: var(--navy); }
+  .filter-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  .year-block { margin-bottom: 24px; }
+  .year-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--white); background: #1a1a1a; padding: 8px 14px;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  }
+  .sem-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--border2); border-top: none;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    overflow: hidden; background: var(--white);
+  }
+  @media(max-width:600px) {
+    .sem-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .main { padding: 16px 14px 40px; }
+    .header { padding: 0 14px; }
+  }
+  .sem-col { display: flex; flex-direction: column; border-right: 1px solid var(--border2); }
+  .sem-col:last-child { border-right: none; }
+  .sem-head { font-size: 11px; font-weight: 600; color: var(--white); background: var(--gold); padding: 7px 10px; text-align: center; }
+  .sem-courses { padding: 8px; flex: 1; }
+  .sem-footer { font-size: 10px; font-weight: 600; color: var(--white); background: #1a1a1a; padding: 5px 10px; text-align: center; }
+  .sem-footer.muted { background: var(--bg2); color: var(--text3); font-weight: 400; }
+  .year-footer { background: #1a1a1a; color: var(--gold-light); border-radius: 0 0 var(--radius-sm) var(--radius-sm); padding: 8px 14px; font-size: 11px; font-weight: 500; text-align: right; }
+
+  .course-card {
+    border-radius: 6px; border: 1px solid var(--border2);
+    padding: 7px 9px; margin-bottom: 5px; cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s; background: var(--white);
+  }
+  .course-card:last-child { margin-bottom: 0; }
+  .course-card:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .course-card.dimmed { opacity: 0.18; pointer-events: none; }
+  .course-card.selected { border-width: 1.5px; box-shadow: var(--shadow); }
+  .course-card.done { opacity: 0.7; }
+  .course-card.in-progress { border-left: 3px solid #378ADD; }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; }
+  .card-code { font-size: 10px; font-weight: 600; letter-spacing: 0.3px; }
+  .card-hrs { font-size: 10px; color: var(--text3); flex-shrink: 0; }
+  .card-name { font-size: 11px; color: var(--text); line-height: 1.3; margin-top: 2px; }
+  .prereq-tag { font-size: 9px; margin-top: 3px; padding: 1px 5px; border-radius: 3px; display: inline-block; border: 1px solid; }
+  .grade-pill {
+    font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 10px;
+    margin-top: 4px; display: inline-block; letter-spacing: 0.3px;
+  }
+  .grade-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border2); }
+  .grade-section label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 8px; font-weight: 500; }
+  .grade-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .grade-btn {
+    font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--white); color: var(--text2);
+    cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif;
+    min-width: 44px; text-align: center;
+  }
+  .grade-btn:hover { border-color: var(--navy); color: var(--navy); }
+  .grade-btn.active-grade { border-width: 2px; font-weight: 700; }
+  .grade-btn.clear-btn { color: var(--text3); font-weight: 400; font-size: 11px; }
+  .empty-note { font-size: 11px; color: var(--text3); padding: 8px 0; text-align: center; }
+
+  .detail-panel { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-top: 8px; }
+  .detail-code { font-size: 11px; font-weight: 600; color: var(--text3); margin-bottom: 3px; }
+  .detail-title { font-size: 17px; font-weight: 500; color: var(--text); margin-bottom: 8px; }
+  .detail-desc { font-size: 13px; color: var(--text2); line-height: 1.65; margin-bottom: 14px; }
+  .detail-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .badge { font-size: 10px; padding: 3px 8px; border-radius: 4px; border: 1px solid; font-weight: 500; }
+  .action-btn { font-size: 12px; padding: 7px 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--white); color: var(--text); cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+  .action-btn:hover { background: var(--bg); }
+  .action-btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .action-btn.primary:hover { background: var(--navy-dark); }
+
+  .footer-note { text-align: center; font-size: 11px; color: var(--text3); padding: 16px 28px; border-top: 1px solid var(--border2); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">UCF</div>
+    <div>
+      <div class="header-title">Rosen College — Degree Map</div>
+      <div class="header-sub">Hospitality Management B.S. · Official Academic Plan</div>
+    </div>
+  </div>
+  <div class="header-badge">120 credit hours</div>
+</div>
+
+<div class="main">
+  <div class="map-title">Hospitality Management B.S. — Academic Plan</div>
+  <div class="map-sub">Click any course to see details and mark it complete.</div>
+  <div style="background:#FFF8E6;border:1px solid #BA7517;border-radius:8px;padding:12px 16px;margin-bottom:20px;font-size:12px;color:#633806;line-height:1.6;">
+    <strong>Note:</strong> This course plan is subject to change based on incoming credit earned. It is best to meet with your academic success coach before your registration window opens.
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label" id="prog-label">0 of 120 credit hours marked complete</div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#EEEDFE;border-color:#7F77DD"></div>HFT / Major</div>
+    <div class="leg"><div class="leg-dot" style="background:#E6F1FB;border-color:#378ADD"></div>Gen Ed (GEP)</div>
+    <div class="leg"><div class="leg-dot" style="background:#FAEEDA;border-color:#BA7517"></div>Internship</div>
+    <div class="leg"><div class="leg-dot" style="background:#FAECE7;border-color:#D85A30"></div>Capstone</div>
+    <div class="leg"><div class="leg-dot" style="background:#F1EFE8;border-color:#888780"></div>Elective / TBD</div>
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="filter('all',this)">All</button>
+    <button class="filter-btn" onclick="filter('hft',this)">HFT Courses</button>
+    <button class="filter-btn" onclick="filter('gep',this)">Gen Ed</button>
+    <button class="filter-btn" onclick="filter('internship',this)">Internships</button>
+    <button class="filter-btn" onclick="filter('capstone',this)">Capstone</button>
+    <button class="filter-btn" onclick="filter('elective',this)">Electives</button>
+  </div>
+
+  <div id="plan"></div>
+  <div id="detail-area"></div>
+</div>
+
+<div class="footer-note">
+  Based on the official Rosen College Hospitality Management B.S. academic plan. Always confirm your schedule with your academic advisor before registering.
+</div>
+
+<script>
+const COLORS = {
+  hft:        { bg:'#EEEDFE', border:'#7F77DD', text:'#3C3489', label:'HFT / Major' },
+  gep:        { bg:'#E6F1FB', border:'#378ADD', text:'#0C447C', label:'Gen Ed (GEP)' },
+  internship: { bg:'#FAEEDA', border:'#BA7517', text:'#633806', label:'Internship' },
+  capstone:   { bg:'#FAECE7', border:'#D85A30', text:'#712B13', label:'Capstone' },
+  elective:   { bg:'#F1EFE8', border:'#888780', text:'#444441', label:'Elective / TBD' },
+};
+
+const YEARS = [
+  {
+    label:'First Year',
+    footer: 'Years 1–2 Total: 67 of 120 Credit Hours',
+    semesters:[
+      { name:'Fall', total:'12 cr', courses:[
+        {code:'ENC 1101',name:'English Composition I',hrs:3,type:'gep',prereq:null,desc:'State Writing Requirement (SWR). Required first writing course — complete before ENC 1102. Part of the Communication Foundation GEP (must also complete ENC 1102).'},
+        {code:'HFT 1000',name:'Intro to Hosp. Mgmt',hrs:3,type:'hft',prereq:null,desc:'Your first HFT course — no prerequisites. Take your very first semester. Introduces the full hospitality and tourism industry. Gateway to HFT 2220 and HFT 2500.'},
+        {code:'Additional GEP',name:'Additional General Education',hrs:3,type:'gep',prereq:null,desc:'An additional General Education course from any foundation. Work with your advisor to select an option that fits your degree and interests.'},
+        {code:'MAC 1105',name:'Math Foundation — College Algebra',hrs:3,type:'gep',prereq:null,desc:'State Math Requirement (SMR). Required math foundation for the GEP. Prereq: none. Foundation for quantitative coursework ahead.'},
+      ]},
+      { name:'Spring', total:'18 cr', courses:[
+        {code:'ENC 1102',name:'English Composition II',hrs:3,type:'gep',prereq:'ENC 1101',desc:'State Writing Requirement (SWR). Prereq: ENC 1101. Completes the core Communication Foundation writing sequence.'},
+        {code:'Social Sci. Fnd.',name:'Social Science Foundation',hrs:3,type:'gep',prereq:null,desc:'Choose an approved Social Science Foundation course (e.g. POS 2041, ANT 2000, PSY 2012, SYG 2000, AMH 2010/2020). At least one must be a Florida state core (♦) course.'},
+        {code:'STA 2023',name:'Math Foundation — Statistical Methods I',hrs:3,type:'gep',prereq:null,desc:'State Math Requirement (SMR). Satisfies the Mathematics Foundation GEP requirement. Covers applied statistics and data analysis.'},
+        {code:'Social Sci. Fnd. II',name:'Social Science Foundation II',hrs:3,type:'gep',prereq:null,desc:'Second Social Science Foundation course from the GEP approved list (e.g. ECO 2013, ECO 2023, HSA 2117).'},
+        {code:'HFT 2220',name:'Hosp. Human Resources Mgmt',hrs:3,type:'hft',prereq:'HFT 1000',desc:'Prereq: HFT 1000. Covers HR strategy, staffing, training, and compliance in hospitality. Important foundation for upper-division HFT courses.'},
+      ]},
+      { name:'Summer', total:'3 cr', courses:[
+        {code:'Humanities Fnd.',name:'Humanities Foundation',hrs:3,type:'gep',prereq:null,desc:'Choose an approved Humanities Foundation course (e.g. HUM 2020, PHI 2010, MUL 2010, THE 2000). At least one must be a Florida state core (♦) course.'},
+      ]},
+    ]
+  },
+  {
+    label:'Second Year (2025–2026)',
+    semesters:[
+      { name:'Fall', total:'13 cr', courses:[
+        {code:'HFT 2500',name:'Hosp. & Tourism Marketing',hrs:3,type:'hft',prereq:'HFT 1000',desc:'Prereq: HFT 1000. Marketing strategy across hotel, F&B, and tourism sectors. Gateway to upper-division sales and marketing courses.'},
+        {code:'ECO 2013/2023',name:'ECO 2013 or ECO 2023 (GEP)',hrs:3,type:'gep',prereq:null,desc:'Choose ECO 2013 Principles of Macroeconomics or ECO 2023 Principles of Microeconomics. Satisfies the Social Science Foundation GEP requirement.'},
+        {code:'Humanities Fnd.',name:'Humanities Foundation',hrs:3,type:'gep',prereq:null,desc:'Second Humanities Foundation course from the GEP approved list.'},
+        {code:'HFT 2254',name:'Lodging Operations',hrs:3,type:'hft',prereq:null,desc:'Introduction to lodging operations: front office, housekeeping, engineering, and guest services management.'},
+        {code:'HFT 3940',name:'Internship I',hrs:1,type:'internship',prereq:null,desc:'First required paid internship (1 credit hour). Minimum 16 hrs/week. Must be in a separate semester from Internship II and III. Start building your industry network.'},
+      ]},
+      { name:'Spring', total:'16 cr', courses:[
+        {code:'Additional GEP',name:'Additional General Education',hrs:3,type:'gep',prereq:null,desc:'Additional General Education course from any foundation. Confirm options with your advisor.'},
+        {code:'Science Fnd.',name:'Science Foundation',hrs:3,type:'gep',prereq:null,desc:'Natural Sciences Foundation course from the GEP approved list (e.g. BSC 1005, EVR 1001, PHY 2020, CHM 1020). At least one must be a Florida state core (♦) course.'},
+        {code:'FSS 2221C',name:'Techniques of Food Prep',hrs:4,type:'hft',prereq:null,desc:'Lab course worth 4 credit hours. Common Program Prerequisite (CPP). Required before HFT 3263 Restaurant Management. Take early in your plan.'},
+        {code:'HFT 3540',name:'Guest Services Mgmt.',hrs:3,type:'hft',prereq:null,desc:'Covers guest services operations, service quality, and customer experience management across hospitality settings.'},
+        {code:'HFT 2401',name:'Hosp. Industry Finance Acct.',hrs:3,type:'hft',prereq:null,desc:'Common Program Prerequisite (CPP). Financial accounting for hotels, restaurants, and clubs. Gateway to HFT 3431 and HFT 4464. Transfer students may substitute ACG X001.'},
+      ]},
+      { name:'Summer', total:'3 cr', courses:[
+        {code:'Restricted Elec. #1',name:'Restricted Elective #1',hrs:3,type:'elective',prereq:null,desc:'Restricted elective approved for the Hospitality Management degree. Confirm current options with your academic success coach before registering.'},
+      ]},
+    ]
+  },
+  {
+    label:'Third Year',
+    footer:'Years 3–4 Total: 53 cr  |  Grand Total: 120 Credit Hours',
+    semesters:[
+      { name:'Fall', total:'14 cr', courses:[
+        {code:'HFT 3603',name:'Legal Env. Hosp. & Tourism',hrs:3,type:'hft',prereq:null,desc:'Legal responsibilities, liability, contracts, ADA compliance, and risk management across all hospitality sectors.'},
+        {code:'HFT 3444',name:'Hosp. Information Systems',hrs:3,type:'hft',prereq:null,desc:'Technology systems in hospitality: property management systems (PMS), point-of-sale, online distribution, and IT strategy.'},
+        {code:'HFT 3431',name:'Hosp. Industry & Man. Acct.',hrs:3,type:'hft',prereq:'HFT 2401',desc:'Prereq: HFT 2401. Managerial accounting for hospitality. Covers budgeting, cost control, and financial analysis.'},
+        {code:'HFT 3263',name:'Restaurant Management',hrs:3,type:'hft',prereq:'FSS 2221C',desc:'Prereq: FSS 2221C. Restaurant operations, staffing, marketing, and operational efficiency in food service environments.'},
+        {code:'Restricted Elec. #2',name:'Restricted Elective #2',hrs:2,type:'elective',prereq:null,desc:'Restricted elective (2 credit hours) approved for the Hospitality Management degree. Confirm options with your academic success coach.'},
+      ]},
+      { name:'Spring', total:'15 cr', courses:[
+        {code:'Hosp. Sect. Study #1',name:'Hosp. Sectoral Study #1',hrs:3,type:'hft',prereq:null,desc:'Sectoral study course in a specialized area of hospitality (e.g. events, tourism, attractions, lodging). Confirm current options with your advisor.'},
+        {code:'HFT 4286',name:'Hosp. Communications',hrs:3,type:'hft',prereq:null,desc:'Professional communication strategies for hospitality managers: written, verbal, digital, and media communication.'},
+        {code:'Hosp. Sect. Study #2',name:'Hosp. Sectoral Study #2',hrs:3,type:'hft',prereq:null,desc:'Second sectoral study course in a specialized hospitality area. Work with your advisor to select the right option.'},
+        {code:'HFT 4464',name:'Hosp. Industry Finance',hrs:3,type:'hft',prereq:'HFT 2401',desc:'Prereq: HFT 2401. Advanced financial management, investment analysis, and budgeting for hospitality and tourism operations.'},
+        {code:'Restricted Elec. #3',name:'Restricted Elective #3',hrs:3,type:'elective',prereq:null,desc:'Third restricted elective approved for the Hospitality Management degree. Confirm with your academic success coach before registering.'},
+      ]},
+      { name:'Summer', total:'7 cr', courses:[
+        {code:'Restricted Elec. #4',name:'Restricted Elective #4',hrs:3,type:'elective',prereq:null,desc:'Fourth restricted elective. Check the approved list with your advisor.'},
+        {code:'Restricted Elec. #5',name:'Restricted Elective #5',hrs:3,type:'elective',prereq:null,desc:'Fifth restricted elective. Confirm with your academic success coach before registering.'},
+        {code:'HFT 4941',name:'Internship II',hrs:1,type:'internship',prereq:'HFT 3940',desc:'Second required paid internship (1 credit hour). Must be in a different semester from Internship I and III. Minimum 16 hrs/week.'},
+      ]},
+    ]
+  },
+  {
+    label:'Fourth Year',
+    semesters:[
+      { name:'Fall', total:'12 cr', courses:[
+        {code:'Hosp. Sect. Study #3',name:'Hosp. Sectoral Study #3',hrs:3,type:'hft',prereq:null,desc:'Third sectoral study course. Advanced coursework in your chosen hospitality specialization. Confirm with your advisor.'},
+        {code:'HFT 3224',name:'Hosp. Mgmt. & Leadership',hrs:3,type:'hft',prereq:null,desc:'Advanced hospitality management and leadership: strategic thinking, team leadership, and organizational culture.'},
+        {code:'HFT 4468',name:'Rev. Mgmt./Hosp. Industry',hrs:3,type:'hft',prereq:null,desc:'Revenue management strategies: pricing, yield management, and demand forecasting for hotels and hospitality businesses.'},
+        {code:'Free Elective',name:'University Free Elective',hrs:3,type:'elective',prereq:null,desc:'Free elective credit toward 120 total hours. Subject to change based on incoming credit earned. Confirm with your academic success coach before registering.'},
+      ]},
+      { name:'Spring', total:'10 cr', courses:[
+        {code:'HFT 4295',name:'Leadership/Strategic Mgmt',hrs:3,type:'capstone',prereq:'Senior standing',desc:'CAPSTONE — must be taken senior year. The culminating course for all Hospitality Management students. Synthesizes your full degree experience. Plan this as one of your last courses.'},
+        {code:'Free Elective',name:'University Free Elective',hrs:3,type:'elective',prereq:null,desc:'Free elective credit toward 120 total hours. Subject to change based on incoming credit earned. Confirm with your academic success coach before registering.'},
+        {code:'Free Elective',name:'University Free Elective',hrs:3,type:'elective',prereq:null,desc:'Free elective credit toward 120 total hours. Subject to change based on incoming credit earned. Confirm with your academic success coach before registering.'},
+        {code:'HFT 4944',name:'Internship III',hrs:1,type:'internship',prereq:'HFT 4941',desc:'Third and final required paid internship (1 credit hour). Must be in a separate semester from Internship I and II. Often your most advanced industry placement.'},
+      ]},
+      { name:'Summer', total:'0 cr', empty:true, courses:[
+        {code:'—',name:'No courses scheduled',hrs:0,type:'elective',prereq:null,desc:''}
+      ]},
+    ]
+  },
+];
+
+let activeFilter='all', completed=new Set(), selectedCode=null;
+const grades = {}; // code -> grade string e.g. 'A', 'B+', 'IP'
+
+const GRADE_COLORS = {
+  'A':  {bg:'#EAF3DE',border:'#3B6D11',text:'#27500A'},
+  'A-': {bg:'#EAF3DE',border:'#3B6D11',text:'#27500A'},
+  'B+': {bg:'#EAF3DE',border:'#639922',text:'#3B6D11'},
+  'B':  {bg:'#EAF3DE',border:'#639922',text:'#3B6D11'},
+  'B-': {bg:'#EAF3DE',border:'#639922',text:'#3B6D11'},
+  'C+': {bg:'#FAEEDA',border:'#BA7517',text:'#633806'},
+  'C':  {bg:'#FAEEDA',border:'#BA7517',text:'#633806'},
+  'C-': {bg:'#FAEEDA',border:'#BA7517',text:'#633806'},
+  'D':  {bg:'#FCEBEB',border:'#A32D2D',text:'#791F1F'},
+  'F':  {bg:'#FCEBEB',border:'#E24B4A',text:'#A32D2D'},
+  'IP': {bg:'#E6F1FB',border:'#378ADD',text:'#0C447C'},
+};
+
+function totalCompleted(){
+  let t=0;
+  YEARS.forEach(yr=>yr.semesters.forEach(sem=>sem.courses.forEach(c=>{
+    if(completed.has(c.code)&&c.hrs>0)t+=c.hrs;
+  })));
+  return t;
+}
+
+function renderPlan(){
+  const plan=document.getElementById('plan');
+  plan.innerHTML='';
+  YEARS.forEach(yr=>{
+    const block=document.createElement('div');
+    block.className='year-block';
+    const lbl=document.createElement('div');
+    lbl.className='year-label';
+    lbl.textContent=yr.label;
+    block.appendChild(lbl);
+    const grid=document.createElement('div');
+    grid.className='sem-grid';
+    yr.semesters.forEach(sem=>{
+      const col=document.createElement('div');
+      col.className='sem-col';
+      const head=document.createElement('div');
+      head.className='sem-head';
+      head.textContent=sem.name;
+      col.appendChild(head);
+      const courses=document.createElement('div');
+      courses.className='sem-courses';
+      if(sem.empty||sem.courses.length===0){
+        const n=document.createElement('div');
+        n.className='empty-note';
+        n.textContent='—';
+        courses.appendChild(n);
+      } else {
+        sem.courses.forEach(c=>{
+          if(c.hrs===0){
+            const n=document.createElement('div');
+            n.className='empty-note';
+            n.textContent='No courses scheduled';
+            courses.appendChild(n);
+            return;
+          }
+          const clr=COLORS[c.type]||COLORS.elective;
+          const show=activeFilter==='all'||activeFilter===c.type;
+          const done=completed.has(c.code);
+          const sel=selectedCode===c.code;
+          const card=document.createElement('div');
+          const grade=grades[c.code]||'';
+          const isIP=grade==='IP';
+          card.className='course-card'+(show?'':' dimmed')+(done?' done':'')+(isIP?' in-progress':'')+(sel?' selected':'');
+          card.style.background=done?'#EEECEA':clr.bg;
+          card.style.borderColor=sel?clr.border:'rgba(0,0,0,0.08)';
+          if(sel)card.style.borderWidth='1.5px';
+          const top=document.createElement('div');
+          top.className='card-top';
+          const code=document.createElement('div');
+          code.className='card-code';
+          code.style.color=clr.text;
+          code.textContent=c.code+(done?' ✓':'');
+          const hrs=document.createElement('div');
+          hrs.className='card-hrs';
+          hrs.textContent=c.hrs+' cr';
+          top.appendChild(code);top.appendChild(hrs);
+          const name=document.createElement('div');
+          name.className='card-name';
+          name.textContent=c.name;
+          card.appendChild(top);card.appendChild(name);
+          if(grade){
+            const gclr=GRADE_COLORS[grade]||{bg:'#F1EFE8',border:'#888780',text:'#444441'};
+            const pill=document.createElement('div');
+            pill.className='grade-pill';
+            pill.style.background=gclr.bg;
+            pill.style.color=gclr.text;
+            pill.style.border='1px solid '+gclr.border;
+            pill.textContent=grade==='IP'?'In Progress':grade;
+            card.appendChild(pill);
+          }
+          if(c.prereq){
+            const pt=document.createElement('div');
+            pt.className='prereq-tag';
+            pt.style.background=clr.bg;
+            pt.style.color=clr.text;
+            pt.style.borderColor=clr.border;
+            pt.textContent='Needs: '+c.prereq;
+            card.appendChild(pt);
+          }
+          card.onclick=()=>showDetail(c,clr);
+          courses.appendChild(card);
+        });
+      }
+      col.appendChild(courses);
+      const footer=document.createElement('div');
+      footer.className='sem-footer'+(sem.empty?' muted':'');
+      footer.textContent='Total: '+sem.total;
+      col.appendChild(footer);
+      grid.appendChild(col);
+    });
+    block.appendChild(grid);
+    if(yr.footer){
+      const yf=document.createElement('div');
+      yf.className='year-footer';
+      yf.textContent=yr.footer;
+      block.appendChild(yf);
+    }
+    plan.appendChild(block);
+  });
+  const done=totalCompleted();
+  const pct=Math.round(done/120*100);
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-label').textContent=done+' of 120 credit hours marked complete ('+pct+'%)';
+}
+
+function gradeColor(g){return GRADE_COLORS[g]||{bg:'#F1EFE8',border:'#888780',text:'#444441'};}
+
+function setGrade(code,grade,c,clr){
+  if(grades[code]===grade){
+    delete grades[code];
+    if(grade!=='IP')completed.delete(code);
+  } else {
+    grades[code]=grade;
+    if(grade==='IP') completed.delete(code);
+    else completed.add(code);
+  }
+  showDetail(c,clr);
+}
+
+function showDetail(c,clr){
+  selectedCode=c.code;
+  const area=document.getElementById('detail-area');
+  area.innerHTML='';
+  const panel=document.createElement('div');
+  panel.className='detail-panel';
+
+  const gradeOptions=['A','A-','B+','B','B-','C+','C','C-','D','F','IP'];
+  const currentGrade=grades[c.code]||'';
+
+  panel.innerHTML=`
+    <div class="detail-code">${c.code}</div>
+    <div class="detail-title">${c.name}</div>
+    <div class="detail-desc">${c.desc||'See your advisor for more details on this course.'}</div>
+    <div class="detail-badges">
+      <span class="badge" style="background:${clr.bg};color:${clr.text};border-color:${clr.border}">${clr.label}</span>
+      <span class="badge" style="background:#F1EFE8;color:#6B6A65;border-color:rgba(0,0,0,0.1)">${c.hrs} credit hour${c.hrs!==1?'s':''}</span>
+      ${c.prereq?`<span class="badge" style="background:#FFF8E6;color:#854F0B;border-color:#BA7517">Prereq: ${c.prereq}</span>`:''}
+    </div>
+    <div class="grade-section">
+      <label>Grade received</label>
+      <div class="grade-btns" id="grade-btns"></div>
+    </div>
+  `;
+
+  area.appendChild(panel);
+
+  const btns=panel.querySelector('#grade-btns');
+  gradeOptions.forEach(g=>{
+    const gclr=gradeColor(g);
+    const btn=document.createElement('button');
+    btn.className='grade-btn'+(currentGrade===g?' active-grade':'');
+    btn.textContent=g==='IP'?'IP':g;
+    btn.title=g==='IP'?'In Progress':g;
+    if(currentGrade===g){
+      btn.style.background=gclr.bg;
+      btn.style.color=gclr.text;
+      btn.style.borderColor=gclr.border;
+    }
+    btn.onclick=()=>setGrade(c.code,g,c,clr);
+    btns.appendChild(btn);
+  });
+  if(currentGrade){
+    const clr2=document.createElement('button');
+    clr2.className='grade-btn clear-btn';
+    clr2.textContent='Clear';
+    clr2.onclick=()=>{delete grades[c.code];completed.delete(c.code);showDetail(c,clr);};
+    btns.appendChild(clr2);
+  }
+
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+  renderPlan();
+}
+
+function toggleDone(code){
+  if(completed.has(code)){completed.delete(code);delete grades[code];}
+  else completed.add(code);
+  let c=null,clr=null;
+  YEARS.forEach(yr=>yr.semesters.forEach(sem=>sem.courses.forEach(cr=>{
+    if(cr.code===code){c=cr;clr=COLORS[cr.type];}
+  })));
+  if(c)showDetail(c,clr);
+  else renderPlan();
+}
+
+function filter(type,btn){
+  activeFilter=type;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPlan();
+}
+
+renderPlan();
+</script>
+</body>
+</html>
